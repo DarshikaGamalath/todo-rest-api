@@ -1,0 +1,160 @@
+### Create a new todo
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Learn REST API",
+    "description": "Practise Express and Node.js"
+}
+### Get all todos
+GET http://localhost:3000/todos
+
+### Get one todo by ID
+GET http://localhost:3000/todos/20144573-ee40-4ab7-9dd9-0e9c36dc9142
+### Filter todos with state todo
+GET http://localhost:3000/todos?state=todo
+
+### Filter todos with state doing
+GET http://localhost:3000/todos?state=doing
+
+### Filter todos with state done
+GET http://localhost:3000/todos?state=done
+### Update a todo
+PUT http://localhost:3000/todos/177f8f49-fc93-40f9-9f6e-ce62a5b5aca1
+Content-Type: application/json
+
+{
+    "state": "doing"
+}
+### Delete a todo
+DELETE http://localhost:3000/todos/bdf49059-c170-4604-965f-7057241d6608
+### Test missing title
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "description": "Practise Express"
+}
+### Test empty title
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "   ",
+    "description": "Practise Express"
+}
+### Test invalid state
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Learn REST API",
+    "state": "waiting"
+}
+### Test valid state
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Learn REST API",
+    "state": "doing"
+}
+### Test invalid state when updating
+PUT http://localhost:3000/todos/4525b7c9-e7b3-4995-8606-65b9e0382769
+Content-Type: application/json
+
+{
+    "state": "waiting"
+}
+### Test valid state when updating
+PUT http://localhost:3000/todos/7d6dfad0-796b-4797-ac05-34812d420d4c
+Content-Type: application/json
+
+{
+    "state": "done"
+}
+### Create todo with due date
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Complete API assignment",
+    "description": "Finish the Todo REST API",
+    "dueDate": "2026-11-15",
+    "state": "todo"
+}
+### Update todo due date
+PUT http://localhost:3000/todos/aa94a882-eb61-4500-abab-ed443f0fbbba
+Content-Type: application/json
+
+{
+    "dueDate": "2026-11-20"
+}
+
+### Test PUT with an empty title
+PUT http://localhost:3000/todos/be95d999-91cb-492f-af06-85cf7a7f5314
+Content-Type: application/json
+
+{
+    "title": ""
+}
+### Test PUT with invalid state
+PUT http://localhost:3000/todos/be95d999-91cb-492f-af06-85cf7a7f5314
+Content-Type: application/json
+
+{
+    "state": "waiting"
+}
+
+### Test GET with invalid state
+GET http://localhost:3000/todos?state=waiting
+### Test GET with missing ID
+GET http://localhost:3000/todos/12345
+### Test PUT with missing ID
+PUT http://localhost:3000/todos/12345
+Content-Type: application/json
+
+{
+    "title": "Updated task"
+}
+### Test DELETE with missing ID
+DELETE http://localhost:3000/todos/12345
+
+### Test invalid JSON
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Test invalid JSON",
+### Test invalid description
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Test description",
+    "description": 123
+}
+### Test invalid due date
+POST http://localhost:3000/todos
+Content-Type: application/json
+
+{
+    "title": "Test due date",
+    "dueDate": "2026-15-40"
+}
+### Test invalid description when updating
+PUT http://localhost:3000/todos/91640ab5-24b9-4633-bb97-1f3e9316aeaf
+Content-Type: application/json
+
+{
+    "description": 123
+}
+### Test invalid dueDate when updating
+PUT http://localhost:3000/todos/91640ab5-24b9-4633-bb97-1f3e9316aeaf
+Content-Type: application/json
+
+{
+    "dueDate": "2026-15-40"
+}
+### Test empty state filter (Expected: 400 Bad Request)
+GET http://localhost:3000/todos?state=
