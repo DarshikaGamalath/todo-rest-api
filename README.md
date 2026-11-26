@@ -13,6 +13,9 @@ The API allows users to create, view, update, delete, and filter todo items.
 - UUID
 - JavaScript
 - REST Client extension in Visual Studio Code
+- Supertest
+- Swagger UI
+- OpenAPI 3.0.3
 
 ## 3. Todo Data Structure
 
@@ -30,6 +33,9 @@ Each todo contains:
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/` | Check server status |
+| GET | `/users` | Get all users |
+| GET | `/users/:id` | Get a user by ID |
 | POST | `/todos` | Create a new todo |
 | GET | `/todos` | Get all todos |
 | GET | `/todos?state=todo` | Filter todos by state |
@@ -55,6 +61,7 @@ The API uses the following HTTP status codes:
 - `201 Created` – Todo created successfully.
 - `400 Bad Request` – Invalid input or malformed JSON.
 - `404 Not Found` – Todo does not exist.
+- `406 Not Acceptable` – Requested response format is not supported.
 
 ## 6. Testing
 
@@ -128,8 +135,6 @@ One unit test checks whether the `updatedAt` timestamp changes after updating a 
 
 Integration tests were created using Supertest to test the REST API endpoints.
 
-This assignment adds automated unit and integration tests, in addition to the manual REST Client checks completed in Assignment 4.
-
 The integration tests check:
 
 - Creating a todo.
@@ -173,3 +178,81 @@ Unit testing helped verify individual service functions, while integration testi
 I also learned how to test invalid inputs, handle errors, and make tests independent of each other.
 
 This assignment improved my understanding of software testing, code quality, and maintainability.
+
+---
+
+# Assignment 6 – OpenAPI Documentation and CSV Support
+
+## 1. OpenAPI Documentation
+
+The Todo REST API is documented using OpenAPI 3.0.3.
+
+The OpenAPI specification is defined in the `openapi.yaml` file.
+
+The API documentation is available through Swagger UI at:
+
+http://localhost:3000/doc
+
+Swagger UI allows users to view and test the API endpoints.
+
+The documentation includes the server status endpoint, user endpoints, and Todo endpoints.
+
+## 2. CSV Support
+
+The GET `/todos` endpoint supports two response formats:
+
+- `application/json`
+- `text/csv`
+
+Clients can select the preferred response format using the HTTP `Accept` header.
+
+Example request for CSV:
+
+```http
+GET /todos?state=done
+Accept: text/csv
+```
+
+The API converts Todo items into CSV format and returns them with the content type `text/csv`.
+
+A CSV utility function was implemented in `src/services/todos.js`.
+
+The function also handles special characters, including commas and quotation marks, to produce correctly formatted CSV values.
+
+The API uses `res.vary('Accept')` to indicate that the response can vary depending on the requested response format.
+
+## 3. Automated Tests
+
+Additional integration and unit tests were implemented to verify:
+
+- JSON response format.
+- CSV response format.
+- CSV response content type.
+- CSV filtering by state.
+- Empty CSV responses.
+- Unsupported response formats.
+- Correct escaping of commas and quotation marks in CSV values.
+
+## 4. Test Results
+
+The final tests were executed successfully using `npm test`.
+
+- Unit tests: 13 passed.
+- Integration tests: 25 passed.
+- Total tests: 38 passed.
+- Failed tests: 0.
+- Skipped tests: 0.
+
+All automated tests passed successfully.
+
+## 5. Reflection
+
+In this assignment, I learned how to document a REST API using OpenAPI and Swagger UI.
+
+I also learned how HTTP content negotiation works using the `Accept` header and how to provide different response formats, such as JSON and CSV.
+
+Implementing CSV conversion helped me understand how to handle special characters in CSV data.
+
+The additional automated tests helped me verify that both response formats work correctly and that the API handles unsupported formats.
+
+This assignment improved my understanding of API documentation, HTTP headers, data formats, and automated testing.

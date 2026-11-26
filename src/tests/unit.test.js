@@ -9,7 +9,8 @@ import {
     getTodoById,
     updateTodo,
     deleteTodo,
-    resetTodos
+    resetTodos,
+    toCsv
 } from '../services/todos.js'
 
 describe('Todo Service Tests', () => {
@@ -171,6 +172,24 @@ describe('Todo Service Tests', () => {
         assert.equal(getTodoById(firstTodo.id), undefined)
         assert.deepStrictEqual(getTodoById(secondTodo.id), secondTodo)
         assert.equal(getAllTodos().length, 1)
+    })
+
+    // 13. Test CSV escaping
+    test('toCsv should escape commas and quotation marks', () => {
+        const todos = [{
+            id: '123',
+            title: 'Read "REST", guide',
+            description: 'Learn CSV',
+            state: 'todo',
+            createdAt: new Date('2026-11-25T10:00:00Z'),
+            updatedAt: new Date('2026-11-25T10:00:00Z')
+        }]
+
+        const csv = toCsv(todos)
+
+        assert.ok(
+            csv.includes('"Read ""REST"", guide"')
+        )
     })
 
 })

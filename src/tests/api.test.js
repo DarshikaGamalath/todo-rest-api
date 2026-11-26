@@ -301,4 +301,93 @@ describe('Todo API Integration Tests', () => {
         assert.equal(res.body.error, 'Invalid JSON format')
     })
 
+    // 21. Test JSON response format
+    test('GET /todos should return JSON when requested', async () => {
+        await request(app)
+            .post('/todos')
+            .send({ title: 'JSON format test' })
+            .expect(201)
+
+        const res = await request(app)
+            .get('/todos')
+            .set('Accept', 'application/json')
+            .expect('Content-Type', /application\/json/)
+            .expect(200)
+
+        assert.ok(Array.isArray(res.body))
+        assert.equal(res.body[0].title, 'JSON format test')
+    })
+
+    // 22. Test CSV response format
+    test('GET /todos should return CSV when requested', async () => {
+        await request(app)
+            .post('/todos')
+            .send({
+                title: 'CSV format test',
+                description: 'Testing CSV output',
+                state: 'doing'
+            })
+            .expect(201)
+
+        const res = await request(app)
+            .get('/todos')
+            .set('Accept', 'text/csv')
+            .expect('Content-Type', /text\/csv/)
+            .expect(200)
+
+        assert.match(res.text, /id,title,description,state,createdAt,updatedAt/)
+        assert.match(res.text, /CSV format test/)
+        assert.match(res.text, /Testing CSV output/)
+        assert.match(res.text, /doing/)
+    })
+
+    // 23. Test CSV filtering by state
+    test('GET /todos?state=doing should return filtered CSV', async () => {
+        await request(app)
+            .post('/todos')
+            .send({ title: 'Doing todo', state: 'doing' })
+            .expect(201)
+
+        await request(app)
+            .post('/todos')
+            .send({ title: 'Done todo', state: 'done' })
+            .expect(201)
+
+        const res = await request(app)
+            .get('/todos?state=doing')
+            .set('Accept', 'text/csv')
+            .expect('Content-Type', /text\/csv/)
+            .expect(200)
+
+        assert.match(res.text, /Doing todo/)
+        assert.doesNotMatch(res.text, /Done todo/)
+    })
+
+    // 24. Test empty CSV response
+    test('GET /todos should return CSV headers when no todos exist', async () => {
+        const res = await request(app)
+            .get('/todos')
+            .set('Accept', 'text/csv')
+            .expect('Content-Type', /text\/csv/)
+            .expect(200)
+
+        assert.equal(
+            res.text,
+            'id,title,description,state,createdAt,updatedAt'
+        )
+    })
+
+    // 25. Test unsupported response format
+    test('GET /todos should return 406 for an unsupported format', async () => {
+        const res = await request(app)
+            .get('/todos')
+            .set('Accept', 'application/xml')
+            .expect(406)
+
+        assert.equal(
+            res.body.error,
+            'Not Acceptable. Use application/json or text/csv'
+        )
+    })
+
 })

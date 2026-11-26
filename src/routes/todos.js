@@ -7,7 +7,8 @@ import {
     createTodo,
     getTodoById,
     updateTodo,
-    deleteTodo
+    deleteTodo,
+    toCsv
 } from '../services/todos.js'
 
 const router = express.Router()
@@ -16,19 +17,47 @@ const validStates = ['todo', 'doing', 'done']
 
 // Get all todos or filter by state
 router.get('/', (req, res) => {
+    // Tell caches that the response depends on the Accept header
+    res.vary('Accept')
+
     const state = req.query.state
 
-    if (state === undefined) {
-        return res.json(getAllTodos())
-    }
-
-    if (!validStates.includes(state)) {
+    // Validate state parameter
+    if (
+        state !== undefined &&
+        !validStates.includes(state)
+    ) {
         return res.status(400).json({
             error: 'Invalid state. Use todo, doing, or done'
         })
     }
 
-    return res.json(getTodosByState(state))
+    // Get todos
+    const todos = state === undefined
+        ? getAllTodos()
+        : getTodosByState(state)
+
+    // Check the requested response format
+    const format = req.accepts([
+        'application/json',
+        'text/csv'
+    ])
+
+    // Return CSV format
+    if (format === 'text/csv') {
+        res.type('text/csv')
+        return res.send(toCsv(todos))
+    }
+
+    // Return JSON format
+    if (format === 'application/json') {
+        return res.json(todos)
+    }
+
+    // Unsupported response format
+    return res.status(406).json({
+        error: 'Not Acceptable. Use application/json or text/csv'
+    })
 })
 
 // Create a new todo

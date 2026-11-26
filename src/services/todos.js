@@ -81,3 +81,34 @@ export function deleteTodo(id) {
 export function resetTodos() {
     todos = []
 }
+
+
+const csvCell = value =>
+    `"${String(value ?? '').replaceAll('"', '""')}"`
+
+// Convert todos to CSV format
+export function toCsv(todos) {
+    const headers = [
+        'id',
+        'title',
+        'description',
+        'state',
+        'createdAt',
+        'updatedAt'
+    ]
+
+    const rows = todos.map(item => [
+        item.id,
+        item.title,
+        item.description,
+        item.state,
+        item.createdAt.toISOString(),
+        item.updatedAt.toISOString()
+    ])
+
+    return [
+        headers.join(','),
+        ...rows.map(row => row.map(csvCell).join(','))
+    ].join('\n')
+}
+

@@ -1,0 +1,245 @@
+
+openapi: 3.0.3
+
+info:
+  title: Todo REST API
+  description: API for managing users and todo items.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+paths:
+  /:
+    get:
+      summary: Check server status
+      responses:
+        '200':
+          description: Server is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: running
+
+  /users:
+    get:
+      summary: Get all users
+      responses:
+        '200':
+          description: List of users.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+  /users/{id}:
+    get:
+      summary: Get a user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '404':
+          description: User not found.
+
+  /todos:
+    get:
+      summary: Get all todos
+      description: Get all todos or filter them by state. The response can be JSON or CSV.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - todo
+              - doing
+              - done
+          description: Filter todos by state.
+      responses:
+        '200':
+          description: List of todos returned successfully.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Todo'
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  id,title,description,state,createdAt,updatedAt
+                  123,Study,"Study HTTP basics",doing,2026-11-18T07:10:20Z,2026-11-18T07:10:20Z
+        '400':
+          description: Invalid state parameter.
+        '406':
+          description: Requested response format is not supported.
+
+    post:
+      summary: Create a new todo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoInput'
+      responses:
+        '201':
+          description: Todo created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          description: Invalid input.
+
+  /todos/{id}:
+    get:
+      summary: Get a todo by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Todo found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '404':
+          description: Todo not found.
+
+    put:
+      summary: Update a todo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TodoUpdate'
+      responses:
+        '200':
+          description: Todo updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Todo'
+        '400':
+          description: Invalid input.
+        '404':
+          description: Todo not found.
+
+    delete:
+      summary: Delete a todo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Todo deleted successfully.
+        '404':
+          description: Todo not found.
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          example: 123
+        name:
+          type: string
+          example: Alice
+
+    TodoInput:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          example: Study HTTP basics
+        description:
+          type: string
+          example: Study verbs and headers
+        state:
+          type: string
+          enum:
+            - todo
+            - doing
+            - done
+          default: todo
+        dueDate:
+          type: string
+          format: date
+          example: '2026-11-30'
+
+    TodoUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Study HTTP basics
+        description:
+          type: string
+          example: Study verbs and headers
+        state:
+          type: string
+          enum:
+            - todo
+            - doing
+            - done
+        dueDate:
+          type: string
+          format: date
+          example: '2026-11-30'
+
+    Todo:
+      allOf:
+        - $ref: '#/components/schemas/TodoInput'
+        - type: object
+          required:
+            - id
+            - createdAt
+            - updatedAt
+          properties:
+            id:
+              type: string
+              example: 123
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
