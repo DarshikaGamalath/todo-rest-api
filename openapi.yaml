@@ -3,7 +3,7 @@ openapi: 3.0.3
 
 info:
   title: Todo REST API
-  description: API for managing users and todo items.
+  description: API for creating, retrieving, updating and deleting todo items.
   version: 1.0.0
 
 servers:
@@ -11,53 +11,6 @@ servers:
     description: Local development server
 
 paths:
-  /:
-    get:
-      summary: Check server status
-      responses:
-        '200':
-          description: Server is running.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    example: running
-
-  /users:
-    get:
-      summary: Get all users
-      responses:
-        '200':
-          description: List of users.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/User'
-
-  /users/{id}:
-    get:
-      summary: Get a user by ID
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: User found.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/User'
-        '404':
-          description: User not found.
-
   /todos:
     get:
       summary: Get all todos
@@ -172,16 +125,6 @@ paths:
 
 components:
   schemas:
-    User:
-      type: object
-      properties:
-        id:
-          type: string
-          example: 123
-        name:
-          type: string
-          example: Alice
-
     TodoInput:
       type: object
       required:
