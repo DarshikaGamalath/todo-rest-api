@@ -1,12 +1,14 @@
 
+import 'dotenv/config'
 import express from 'express'
 import swaggerUi from 'swagger-ui-express'
+import cookieParser from 'cookie-parser'
 import fs from 'node:fs'
 import YAML from 'yaml'
 
 import indexRouter from './routes/index.js'
-import usersRouter from './routes/users.js'
 import todosRouter from './routes/todos.js'
+import authRouter from './routes/auth.js'
 
 const app = express()
 
@@ -18,12 +20,15 @@ const openApiDocument = YAML.parse(
 // Support for JSON
 app.use(express.json({ strict: false }))
 
+// Read cookies
+app.use(cookieParser())
+
 // Swagger API documentation
 app.use('/doc', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 
 // Define handlers for various routes
 app.use('/', indexRouter)
-app.use('/users', usersRouter)
+app.use('/auth', authRouter)
 app.use('/todos', todosRouter)
 
 // Handle invalid JSON
@@ -37,5 +42,4 @@ app.use((err, req, res, next) => {
     next(err)
 })
 
-// Export the app object to server.js
 export default app

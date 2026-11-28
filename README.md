@@ -33,9 +33,6 @@ Each todo contains:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Check server status |
-| GET | `/users` | Get all users |
-| GET | `/users/:id` | Get a user by ID |
 | POST | `/todos` | Create a new todo |
 | GET | `/todos` | Get all todos |
 | GET | `/todos?state=todo` | Filter todos by state |
@@ -193,9 +190,9 @@ The API documentation is available through Swagger UI at:
 
 http://localhost:3000/doc
 
-Swagger UI allows users to view and test the API endpoints.
+Swagger UI allows users to view and test the Todo API endpoints.
 
-The documentation includes the server status endpoint, user endpoints, and Todo endpoints.
+The documentation includes the five Todo operations for creating, retrieving, updating, and deleting todo items, including JSON and CSV response support.
 
 ## 2. CSV Support
 
@@ -256,3 +253,191 @@ Implementing CSV conversion helped me understand how to handle special character
 The additional automated tests helped me verify that both response formats work correctly and that the API handles unsupported formats.
 
 This assignment improved my understanding of API documentation, HTTP headers, data formats, and automated testing.
+
+---
+
+# Assignment 7 – JWT Authentication and Rate Limiting
+
+## 1. JWT Authentication
+
+JWT authentication was added to secure the Todo REST API.
+
+The application uses two types of tokens:
+
+- **Access token:** A short-lived token with an expiration time of 15 minutes.
+- **Refresh token:** A longer-lived token with an expiration time of 7 days.
+
+A valid access token is required to access protected API endpoints.
+
+Clients send the access token using the HTTP Authorization header:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+## 2. Login Endpoint
+
+The login endpoint allows users to authenticate using a username and password.
+
+Example request:
+
+```http
+POST /auth/login
+Content-Type: application/json
+```
+
+Example request body:
+
+```json
+{
+  "username": "alice",
+  "password": "alice123"
+}
+```
+
+When login is successful:
+
+- An access token is returned in the JSON response.
+- A refresh token is stored in an HTTP-only cookie.
+
+For this assignment, temporary test users are stored in the application code.
+
+## 3. Refresh Token
+
+The refresh endpoint allows users to obtain a new access token using a valid refresh token.
+
+The refresh token is read from the HTTP-only cookie.
+
+When a valid refresh token is used:
+
+- A new access token is generated.
+- A new refresh token is generated.
+- The old refresh token is invalidated.
+- The new refresh token is stored in the cookie.
+
+## 4. Logout
+
+The logout endpoint allows users to log out.
+
+When a user logs out:
+
+- The refresh token is invalidated.
+- The refresh-token cookie is cleared.
+
+A logged-out refresh token cannot be used to obtain a new access token.
+
+## 5. Rate Limiting
+
+Rate limiting was implemented using the `express-rate-limit` package.
+
+The authentication endpoints use a rate limiter with the following settings:
+
+- Time window: 15 minutes.
+- Maximum requests: 10 per IP address.
+- Requests exceeding the limit receive `429 Too Many Requests`.
+
+This helps protect authentication endpoints against excessive requests.
+
+## 6. OpenAPI Documentation
+
+The OpenAPI documentation was updated to include:
+
+- Login endpoint.
+- Refresh endpoint.
+- Logout endpoint.
+- Bearer token authentication.
+- Refresh-token cookie security.
+- Authentication requirements for protected endpoints.
+
+Swagger UI can be used to view and test the authentication endpoints.
+
+## 7. Swagger UI Testing
+
+The authentication and Todo endpoints were tested using Swagger UI.
+
+The tests included:
+
+- Logging in with valid credentials.
+- Obtaining a new access token using a refresh token.
+- Logging out and invalidating the refresh token.
+- Checking that refresh after logout returns `401 Unauthorized`.
+- Checking that protected Todo endpoints reject requests without an access token.
+- Accessing Todo endpoints with a valid access token.
+- Creating, retrieving, updating, and deleting todos.
+- Checking that a deleted Todo returns `404 Not Found` when requested again.
+
+The rate limiter was also manually tested and returned `429 Too Many Requests` after the request limit was exceeded.
+
+## 8. Automated Test Results
+
+The existing automated tests were executed using:
+
+```bash
+npm test
+```
+
+The results were:
+
+- Unit tests: 13 passed.
+- Integration tests: 25 passed.
+- Total tests: 38 passed.
+- Failed tests: 0.
+- Cancelled tests: 0.
+
+All existing automated tests passed successfully.
+
+## 9. Running the Project
+
+### 9.1 Install Dependencies
+
+```bash
+npm install
+```
+
+### 9.2 Configure Environment Variables
+
+Create a `.env` file in the project root directory.
+
+Example configuration:
+
+```dotenv
+JWT_ACCESS_SECRET=your_access_secret
+JWT_REFRESH_SECRET=your_refresh_secret
+ACCESS_TOKEN_EXPIRES_IN=15m
+REFRESH_TOKEN_EXPIRES_IN=7d
+NODE_ENV=development
+```
+
+Use your own secret values. Do not upload the `.env` file to GitHub.
+
+### 9.3 Start the Server
+
+```bash
+npm start
+```
+
+The server runs at:
+
+http://localhost:3000
+
+### 9.4 Open Swagger UI
+
+http://localhost:3000/doc
+
+### 9.5 Run Tests
+
+```bash
+npm test
+```
+
+## 10. Reflection
+
+Through these assignments, I developed my understanding of backend development using Node.js and Express.js.
+
+I learned how to create REST API endpoints, implement CRUD operations, validate user input, handle errors, and separate application logic into service modules.
+
+I also learned how to write unit and integration tests, document APIs using OpenAPI and Swagger UI, and support different response formats such as JSON and CSV.
+
+In Assignment 7, I gained practical experience with JWT authentication, access tokens, refresh tokens, HTTP-only cookies, logout functionality, and rate limiting.
+
+These assignments improved my understanding of REST API development, authentication, API security, software testing, and code organization.

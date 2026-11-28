@@ -1,12 +1,33 @@
 
-import { describe, test, beforeEach } from 'node:test'
+import { describe, test, before, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
 
 import app from '../app.js'
 import { resetTodos } from '../services/todos.js'
 
+let accessToken
+
 describe('Todo API Integration Tests', () => {
+
+    // Login before running the tests
+    before(async () => {
+        const res = await request(app)
+            .post('/auth/login')
+            .send({
+                username: 'alice',
+                password: 'alice123'
+            })
+            .expect(200)
+
+        accessToken = res.body.access_token
+    })
+
+    // Helper function for authenticated requests
+    function authRequest(method, path) {
+        return request(app)[method](path)
+            .set('Authorization', `Bearer ${accessToken}`)
+    }
 
     // Reset todos before every test
     beforeEach(() => {
@@ -15,8 +36,7 @@ describe('Todo API Integration Tests', () => {
 
     // 1. Test POST /todos
     test('POST /todos should create a new todo', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .send({
                 title: 'Integration test todo',
                 description: 'Testing with Supertest'
@@ -31,13 +51,11 @@ describe('Todo API Integration Tests', () => {
 
     // 2. Test GET /todos
     test('GET /todos should return an array of todos', async () => {
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({ title: 'Todo for GET all test' })
             .expect(201)
 
-        const res = await request(app)
-            .get('/todos')
+        const res = await authRequest('get', '/todos')
             .expect('Content-Type', /json/i)
             .expect(200)
 
@@ -47,13 +65,11 @@ describe('Todo API Integration Tests', () => {
 
     // 3. Test GET /todos/:id
     test('GET /todos/:id should return the correct todo', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Todo for GET by ID test' })
             .expect(201)
 
-        const res = await request(app)
-            .get(`/todos/${created.body.id}`)
+        const res = await authRequest('get', `/todos/${created.body.id}`)
             .expect('Content-Type', /json/i)
             .expect(200)
 
@@ -63,13 +79,11 @@ describe('Todo API Integration Tests', () => {
 
     // 4. Test GET /todos?state=todo
     test('GET /todos?state=todo should filter todos', async () => {
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({ title: 'Todo for filtering test' })
             .expect(201)
 
-        const res = await request(app)
-            .get('/todos?state=todo')
+        const res = await authRequest('get', '/todos?state=todo')
             .expect(200)
 
         assert.equal(res.body.length, 1)
@@ -78,13 +92,11 @@ describe('Todo API Integration Tests', () => {
 
     // 5. Test PUT /todos/:id
     test('PUT /todos/:id should update a todo', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Original integration todo' })
             .expect(201)
 
-        const res = await request(app)
-            .put(`/todos/${created.body.id}`)
+        const res = await authRequest('put', `/todos/${created.body.id}`)
             .send({
                 title: 'Updated integration test',
                 state: 'doing'
@@ -97,24 +109,20 @@ describe('Todo API Integration Tests', () => {
 
     // 6. Test DELETE /todos/:id
     test('DELETE /todos/:id should delete a todo', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Todo for DELETE test' })
             .expect(201)
 
-        await request(app)
-            .delete(`/todos/${created.body.id}`)
+        await authRequest('delete', `/todos/${created.body.id}`)
             .expect(200)
 
-        await request(app)
-            .get(`/todos/${created.body.id}`)
+        await authRequest('get', `/todos/${created.body.id}`)
             .expect(404)
     })
 
     // 7. Test invalid POST request
     test('POST /todos should return 400 for an empty title', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .send({ title: '' })
             .expect(400)
 
@@ -123,8 +131,7 @@ describe('Todo API Integration Tests', () => {
 
     // 8. Test invalid state filter
     test('GET /todos should return 400 for an invalid state', async () => {
-        const res = await request(app)
-            .get('/todos?state=waiting')
+        const res = await authRequest('get', '/todos?state=waiting')
             .expect(400)
 
         assert.equal(
@@ -135,8 +142,7 @@ describe('Todo API Integration Tests', () => {
 
     // 9. Test missing todo
     test('GET /todos/:id should return 404 for a missing todo', async () => {
-        const res = await request(app)
-            .get('/todos/non-existing-id')
+        const res = await authRequest('get', '/todos/non-existing-id')
             .expect(404)
 
         assert.equal(res.body.error, 'Todo not found')
@@ -144,8 +150,7 @@ describe('Todo API Integration Tests', () => {
 
     // 10. Test updating a missing todo
     test('PUT /todos/:id should return 404 for a missing todo', async () => {
-        const res = await request(app)
-            .put('/todos/non-existing-id')
+        const res = await authRequest('put', '/todos/non-existing-id')
             .send({ title: 'Updated title' })
             .expect(404)
 
@@ -154,8 +159,7 @@ describe('Todo API Integration Tests', () => {
 
     // 11. Test deleting a missing todo
     test('DELETE /todos/:id should return 404 for a missing todo', async () => {
-        const res = await request(app)
-            .delete('/todos/non-existing-id')
+        const res = await authRequest('delete', '/todos/non-existing-id')
             .expect(404)
 
         assert.equal(res.body.error, 'Todo not found')
@@ -163,8 +167,7 @@ describe('Todo API Integration Tests', () => {
 
     // 12. Test invalid description when creating a todo
     test('POST /todos should return 400 for an invalid description', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .send({
                 title: 'Test todo',
                 description: 123
@@ -176,8 +179,7 @@ describe('Todo API Integration Tests', () => {
 
     // 13. Test invalid dueDate when creating a todo
     test('POST /todos should return 400 for an invalid dueDate', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .send({
                 title: 'Test todo',
                 dueDate: '2026-15-40'
@@ -192,13 +194,11 @@ describe('Todo API Integration Tests', () => {
 
     // 14. Test invalid description when updating a todo
     test('PUT /todos/:id should return 400 for an invalid description', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Test update' })
             .expect(201)
 
-        const res = await request(app)
-            .put(`/todos/${created.body.id}`)
+        const res = await authRequest('put', `/todos/${created.body.id}`)
             .send({ description: 123 })
             .expect(400)
 
@@ -207,13 +207,11 @@ describe('Todo API Integration Tests', () => {
 
     // 15. Test invalid dueDate when updating a todo
     test('PUT /todos/:id should return 400 for an invalid dueDate', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Test update' })
             .expect(201)
 
-        const res = await request(app)
-            .put(`/todos/${created.body.id}`)
+        const res = await authRequest('put', `/todos/${created.body.id}`)
             .send({ dueDate: '2026-15-40' })
             .expect(400)
 
@@ -225,8 +223,7 @@ describe('Todo API Integration Tests', () => {
 
     // 16. Test invalid state when creating a todo
     test('POST /todos should return 400 for an invalid state', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .send({
                 title: 'Test invalid state',
                 state: 'waiting'
@@ -241,13 +238,11 @@ describe('Todo API Integration Tests', () => {
 
     // 17. Test invalid state when updating a todo
     test('PUT /todos/:id should return 400 for an invalid state', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Test update state' })
             .expect(201)
 
-        const res = await request(app)
-            .put(`/todos/${created.body.id}`)
+        const res = await authRequest('put', `/todos/${created.body.id}`)
             .send({ state: 'waiting' })
             .expect(400)
 
@@ -259,8 +254,7 @@ describe('Todo API Integration Tests', () => {
 
     // 18. Test null body when creating a todo
     test('POST /todos should return 400 for a null body', async () => {
-        const res = await request(app)
-            .post('/todos')
+        const res = await authRequest('post', '/todos')
             .set('Content-Type', 'application/json')
             .send('null')
             .expect(400)
@@ -273,13 +267,11 @@ describe('Todo API Integration Tests', () => {
 
     // 19. Test null body when updating a todo
     test('PUT /todos/:id should return 400 for a null body', async () => {
-        const created = await request(app)
-            .post('/todos')
+        const created = await authRequest('post', '/todos')
             .send({ title: 'Test null update' })
             .expect(201)
 
-        const res = await request(app)
-            .put(`/todos/${created.body.id}`)
+        const res = await authRequest('put', `/todos/${created.body.id}`)
             .set('Content-Type', 'application/json')
             .send('null')
             .expect(400)
@@ -303,13 +295,11 @@ describe('Todo API Integration Tests', () => {
 
     // 21. Test JSON response format
     test('GET /todos should return JSON when requested', async () => {
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({ title: 'JSON format test' })
             .expect(201)
 
-        const res = await request(app)
-            .get('/todos')
+        const res = await authRequest('get', '/todos')
             .set('Accept', 'application/json')
             .expect('Content-Type', /application\/json/)
             .expect(200)
@@ -320,8 +310,7 @@ describe('Todo API Integration Tests', () => {
 
     // 22. Test CSV response format
     test('GET /todos should return CSV when requested', async () => {
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({
                 title: 'CSV format test',
                 description: 'Testing CSV output',
@@ -329,8 +318,7 @@ describe('Todo API Integration Tests', () => {
             })
             .expect(201)
 
-        const res = await request(app)
-            .get('/todos')
+        const res = await authRequest('get', '/todos')
             .set('Accept', 'text/csv')
             .expect('Content-Type', /text\/csv/)
             .expect(200)
@@ -343,18 +331,15 @@ describe('Todo API Integration Tests', () => {
 
     // 23. Test CSV filtering by state
     test('GET /todos?state=doing should return filtered CSV', async () => {
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({ title: 'Doing todo', state: 'doing' })
             .expect(201)
 
-        await request(app)
-            .post('/todos')
+        await authRequest('post', '/todos')
             .send({ title: 'Done todo', state: 'done' })
             .expect(201)
 
-        const res = await request(app)
-            .get('/todos?state=doing')
+        const res = await authRequest('get', '/todos?state=doing')
             .set('Accept', 'text/csv')
             .expect('Content-Type', /text\/csv/)
             .expect(200)
@@ -365,8 +350,7 @@ describe('Todo API Integration Tests', () => {
 
     // 24. Test empty CSV response
     test('GET /todos should return CSV headers when no todos exist', async () => {
-        const res = await request(app)
-            .get('/todos')
+        const res = await authRequest('get', '/todos')
             .set('Accept', 'text/csv')
             .expect('Content-Type', /text\/csv/)
             .expect(200)
@@ -379,8 +363,7 @@ describe('Todo API Integration Tests', () => {
 
     // 25. Test unsupported response format
     test('GET /todos should return 406 for an unsupported format', async () => {
-        const res = await request(app)
-            .get('/todos')
+        const res = await authRequest('get', '/todos')
             .set('Accept', 'application/xml')
             .expect(406)
 

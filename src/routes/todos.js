@@ -1,6 +1,8 @@
 
 import express from 'express'
 
+import { authenticateToken } from '../middleware/authMiddleware.js'
+
 import {
     getAllTodos,
     getTodosByState,
@@ -12,6 +14,8 @@ import {
 } from '../services/todos.js'
 
 const router = express.Router()
+
+router.use(authenticateToken)
 
 const validStates = ['todo', 'doing', 'done']
 

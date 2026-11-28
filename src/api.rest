@@ -1,0 +1,39 @@
+### Login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "username": "alice",
+    "password": "alice123"
+}
+
+### Test GET todos without token
+GET http://localhost:3000/todos
+
+### Test GET todos with token
+GET http://localhost:3000/todos
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJhbGljZSIsImlhdCI6MTc5NTg2NTg1OSwiZXhwIjoxNzk1ODY2NzU5fQ.SmEXZ-GzqRGLGf8ka2QkZB-viOESDd9zk3D-alsxcWs
+### Create a Todo with token
+POST http://localhost:3000/todos
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwidXNlcm5hbWUiOiJhbGljZSIsImlhdCI6MTc5NTg2NTk4OSwiZXhwIjoxNzk1ODY2ODg5fQ.YrPTqnOdUU5qdeWJ9NwvUmcRZizP6qhwF2Z6ssmeHFc
+
+{
+    "title": "Learn JWT authentication",
+    "completed": false
+}
+### Refresh access token
+POST http://localhost:3000/auth/refresh
+### Logout
+POST http://localhost:3000/auth/logout
+### Test refresh after logout
+POST http://localhost:3000/auth/refresh
+
+### Test rate limiting
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+    "username": "wrong",
+    "password": "wrong"
+}
